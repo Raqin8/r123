@@ -1,0 +1,32 @@
+{
+  "title": "DeepAI Code Snippet",
+  "description": "",
+  "head": "<meta charset=\"UTF-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />",
+  "htmlAttrs": "lang=\"en\" class=\"\"",
+  "tags": [],
+  "activeEditor": "markup",
+  "markup": {
+    "language": "html",
+    "content": "import cv2\nfrom pyzbar import pyzbar\nimport sqlite3\nimport time\nfrom twilio.rest import Client\n\n# Twilio setup (replace with your info)\nTWILIO_SID = 'your_sid'\nTWILIO_TOKEN = 'your_token'\nWHATSAPP_FROM = 'whatsapp:+14155238886'\nWHATSAPP_TO = 'whatsapp:+1234567890'\n\nclient = Client(TWILIO_SID, TWILIO_TOKEN)\n\n# Database setup\nconn = sqlite3.connect('vehicle_movements.db')\ncursor = conn.cursor()\ncursor.execute('''\nCREATE TABLE IF NOT EXISTS movements (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    vehicle TEXT,\n    from_location TEXT,\n    to_location TEXT,\n    timestamp TEXT\n)\n''')\nconn.commit()\n\n# Keep track of vehicle locations\nvehicles = {}\n\ndef send_whatsapp(msg):\n    try:\n        client.messages.create(body=msg, from_=WHATSAPP_FROM, to=WHATSAPP_TO)\n        print(\"WhatsApp message sent.\")\n    except Exception as e:\n        print(f\"Error: {e}\")\n\ndef record_movement(vehicle, from_loc, to_loc):\n    timestamp = time.strftime(\"%Y-%m-%d %H:%M:%S\")\n    cursor.execute('INSERT INTO movements (vehicle, from_location, to_location, timestamp) VALUES (?, ?, ?, ?)',\n                   (vehicle, from_loc, to_loc, timestamp))\n    conn.commit()\n\ndef scan_codes(frame):\n    decoded = pyzbar.decode(frame)\n    data_dict = {}\n    for obj in decoded:\n        text = obj.data.decode('utf-8')\n        if ':' in text:\n            key, val = text.split(':', 1)\n            data_dict[key.strip().upper()] = val.strip()\n    return data_dict\n\ndef main():\n    cap = cv2.VideoCapture(0)\n    print(\"Press 'q' to quit.\")\n    while True:\n        ret, frame = cap.read()\n        if not ret:\n            break\n\n        data = scan_codes(frame)\n\n        # Detect vehicle\n        if 'VEHICLE' in data:\n            vehicle_id = data['VEHICLE']\n            # Initialize if new\n            if vehicle_id not in vehicles:\n                vehicles[vehicle_id] = None\n            print(f\"Detected vehicle: {vehicle_id}\")\n\n        # Detect location\n        if 'LOCATION' in data:\n            location = data['LOCATION']\n            # Update vehicle's current location\n            if 'vehicle_id' in locals():\n                prev_loc = vehicles.get(vehicle_id)\n                vehicles[vehicle_id] = location\n                if prev_loc and prev_loc != location:\n                    # Record movement\n                    record_movement(vehicle_id, prev_loc, location)\n                    msg = f\"Vehicle {vehicle_id} moved from {prev_loc} to {location}.\"\n                    send_whatsapp(msg)\n                    print(msg)\n        cv2.imshow('Scanner', frame)\n        if cv2.waitKey(1) & 0xFF == ord('q'):\n            break\n    cap.release()\n    cv2.destroyAllWindows()\n    conn.close()\n\nif __name__ == \"__main__\":\n    main()"
+  },
+  "style": {
+    "language": "css",
+    "content": ""
+  },
+  "script": {
+    "language": "python",
+    "content": "import cv2\nfrom pyzbar import pyzbar\nimport sqlite3\nimport time\nfrom twilio.rest import Client\n\n# Twilio setup (replace with your info)\nTWILIO_SID = 'your_sid'\nTWILIO_TOKEN = 'your_token'\nWHATSAPP_FROM = 'whatsapp:+14155238886'\nWHATSAPP_TO = 'whatsapp:+1234567890'\n\nclient = Client(TWILIO_SID, TWILIO_TOKEN)\n\n# Database setup\nconn = sqlite3.connect('vehicle_movements.db')\ncursor = conn.cursor()\ncursor.execute('''\nCREATE TABLE IF NOT EXISTS movements (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    vehicle TEXT,\n    from_location TEXT,\n    to_location TEXT,\n    timestamp TEXT\n)\n''')\nconn.commit()\n\n# Keep track of vehicle locations\nvehicles = {}\n\ndef send_whatsapp(msg):\n    try:\n        client.messages.create(body=msg, from_=WHATSAPP_FROM, to=WHATSAPP_TO)\n        print(\"WhatsApp message sent.\")\n    except Exception as e:\n        print(f\"Error: {e}\")\n\ndef record_movement(vehicle, from_loc, to_loc):\n    timestamp = time.strftime(\"%Y-%m-%d %H:%M:%S\")\n    cursor.execute('INSERT INTO movements (vehicle, from_location, to_location, timestamp) VALUES (?, ?, ?, ?)',\n                   (vehicle, from_loc, to_loc, timestamp))\n    conn.commit()\n\ndef scan_codes(frame):\n    decoded = pyzbar.decode(frame)\n    data_dict = {}\n    for obj in decoded:\n        text = obj.data.decode('utf-8')\n        if ':' in text:\n            key, val = text.split(':', 1)\n            data_dict[key.strip().upper()] = val.strip()\n    return data_dict\n\ndef main():\n    cap = cv2.VideoCapture(0)\n    print(\"Press 'q' to quit.\")\n    while True:\n        ret, frame = cap.read()\n        if not ret:\n            break\n\n        data = scan_codes(frame)\n\n        # Detect vehicle\n        if 'VEHICLE' in data:\n            vehicle_id = data['VEHICLE']\n            # Initialize if new\n            if vehicle_id not in vehicles:\n                vehicles[vehicle_id] = None\n            print(f\"Detected vehicle: {vehicle_id}\")\n\n        # Detect location\n        if 'LOCATION' in data:\n            location = data['LOCATION']\n            # Update vehicle's current location\n            if 'vehicle_id' in locals():\n                prev_loc = vehicles.get(vehicle_id)\n                vehicles[vehicle_id] = location\n                if prev_loc and prev_loc != location:\n                    # Record movement\n                    record_movement(vehicle_id, prev_loc, location)\n                    msg = f\"Vehicle {vehicle_id} moved from {prev_loc} to {location}.\"\n                    send_whatsapp(msg)\n                    print(msg)\n        cv2.imshow('Scanner', frame)\n        if cv2.waitKey(1) & 0xFF == ord('q'):\n            break\n    cap.release()\n    cv2.destroyAllWindows()\n    conn.close()\n\nif __name__ == \"__main__\":\n    main()"
+  },
+  "stylesheets": [],
+  "scripts": [],
+  "cssPreset": "",
+  "processors": [],
+  "customSettings": {},
+  "imports": {},
+  "types": {},
+  "tests": {
+    "language": "typescript",
+    "content": ""
+  },
+  "version": "46"
+}
